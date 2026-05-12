@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Cross Brace Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #1a1c1e; --panel: #22252a; --panel2: #2a2e35;
+    --border: #3a3f48; --accent: #e8a020; --accent2: #5bb8d4;
+    --text: #d4d8de; --text-dim: #7a8290; --text-bright: #f0f3f7;
+    --green: #4ecb71;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow Condensed', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans);
+    display: flex; flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--panel); border-bottom: 2px solid var(--accent);
+    padding: 6px 16px; display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+  }
+  header h1 { font-weight: 700; font-size: 1.05rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-bright); }
+  header p  { font-size: 0.6rem; color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; }
+
+  /* ── MAIN LAYOUT ── */
+  .app { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+  /* ── LEFT PANEL ── */
+  .controls {
+    width: 240px; flex-shrink: 0;
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .sec-label {
+    font-size: 0.58rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent); font-weight: 600; margin-bottom: 4px;
+  }
+
+  .input-group { display: flex; flex-direction: column; gap: 5px; }
+
+  .row { display: flex; align-items: center; gap: 6px; }
+  .row label { font-size: 0.72rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600; width: 52px; flex-shrink: 0; }
+
+  input[type=number] {
+    width: 48px; background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text-bright); font-family: var(--mono);
+    font-size: 0.82rem; padding: 4px 5px; text-align: center; outline: none;
+    -moz-appearance: textfield;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number]:focus { border-color: var(--accent); background: #2e3239; }
+
+  .unit { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; }
+
+  .divider { height: 1px; background: var(--border); flex-shrink: 0; }
+
+  /* ── RESULTS ── */
+  .results { display: flex; flex-direction: column; gap: 5px; }
+
+  .rcard {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 5px 8px;
+  }
+  .rcard .rl { font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+  .rcard .rv { font-family: var(--mono); font-size: 0.95rem; color: var(--accent2); line-height: 1.15; }
+  .rcard .rv.acc { color: var(--accent); }
+  .rcard .rv.grn { color: var(--green); }
+  .rcard .rs { font-size: 0.58rem; color: var(--text-dim); font-family: var(--mono); }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
+  /* ── DIAGRAM ── */
+  .diagram-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .dbadge {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 4px 12px; display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .dbadge span { font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-dim); }
+  .dbadge .b { font-family: var(--mono); font-size: 0.72rem; color: var(--accent); background: var(--panel2); border: 1px solid var(--border); border-radius: 3px; padding: 2px 8px; }
+
+  .canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; }
+  canvas { display: block; background: #0f1114; border: 1px solid var(--border); border-radius: 2px; max-width: 100%; max-height: 100%; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: var(--bg); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── TABLET PORTRAIT / PHONE ── */
+  @media (max-width: 480px) {
+    .app { flex-direction: column; }
+    .controls { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 8px; gap: 6px; border-right: none; border-bottom: 1px solid var(--border); }
+    .input-group { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+    .results { flex-direction: row; flex-wrap: wrap; }
+    .rcard { min-width: 120px; }
+    .two-col { display: contents; }
+    .diagram-area { min-height: 300px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+    <rect x="2" y="4" width="28" height="24" rx="2" stroke="#e8a020" stroke-width="1.5"/>
+    <line x1="2" y1="4" x2="30" y2="28" stroke="#5bb8d4" stroke-width="1.5"/>
+    <line x1="30" y1="4" x2="2" y2="28" stroke="#5bb8d4" stroke-width="1.5"/>
+  </svg>
+  <div><h1>Cross Brace Calculator</h1><p>Structural layout &amp; measurements</p></div>
+</header>
+
+<div class="app">
+
+  <!-- LEFT: INPUTS + RESULTS -->
+  <div class="controls">
+
+    <div class="sec-label">Box Size</div>
+    <div class="input-group">
+      <div class="row">
+        <label>Width</label>
+        <input type="number" id="boxWFt" min="0" value="4"> <span class="unit">ft</span>
+        <input type="number" id="boxWIn" min="0" max="11" value="0"> <span class="unit">in</span>
+      </div>
+      <div class="row">
+        <label>Height</label>
+        <input type="number" id="boxHFt" min="0" value="8"> <span class="unit">ft</span>
+        <input type="number" id="boxHIn" min="0" max="11" value="0"> <span class="unit">in</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sec-label"># Crosses</div>
+    <div class="row">
+      <label>Count</label>
+      <input type="number" id="numCrosses" min="1" max="20" value="4" style="width:60px">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sec-label">Member Width</div>
+    <div class="row">
+      <label>Width</label>
+      <input type="number" id="dimFt" min="0" value="0"> <span class="unit">ft</span>
+      <input type="number" id="dimIn" min="0" max="11" value="3.5" step="0.125"> <span class="unit">in</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sec-label">Results</div>
+    <div class="results">
+      <div class="rcard">
+        <div class="rl">Member Length</div>
+        <div class="rv acc" id="rMemberLen">—</div>
+        <div class="rs" id="rMemberLenDec">—</div>
+      </div>
+      <div class="two-col">
+        <div class="rcard">
+          <div class="rl">Diagonal Angle</div>
+          <div class="rv grn" id="rAngle">—</div>
+          <div class="rs">from horizontal</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Cut Angle</div>
+          <div class="rv" id="rMiter">—</div>
+          <div class="rs">from vertical</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Panel Height</div>
+          <div class="rv" id="rPanelH">—</div>
+          <div class="rs">per bay</div>
+        </div>
+        <div class="rcard">
+          <div class="rl">Panel Width</div>
+          <div class="rv" id="rPanelW">—</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: DIAGRAM -->
+  <div class="diagram-area">
+    <div class="dbadge">
+      <span>Preview</span>
+      <div class="b" id="dBadge">—</div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="cvs"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Helpers ────────────────────────────────────────────────────────────────────
+
+function toInches(ft, inch) { return parseFloat(ft||0)*12 + parseFloat(inch||0); }
+function gcd(a,b) { return b===0?a:gcd(b,a%b); }
+
+function fmtFtIn(totalInches) {
+  if (!isFinite(totalInches) || totalInches < 0) return '—';
+  const ft = Math.floor(totalInches / 12);
+  const inches = totalInches - ft * 12;
+  const eighths = Math.round(inches * 8);
+  const w = Math.floor(eighths / 8);
+  const f = eighths % 8;
+  const g = f > 0 ? gcd(f,8) : 1;
+  const inStr = f===0 ? `${w}"` : w===0 ? `${f/g}/${8/g}"` : `${w} ${f/g}/${8/g}"`;
+  return `${ft}' ${inStr}`;
+}
+
+function fmtDec(totalInches) {
+  if (!isFinite(totalInches)) return '';
+  return `${(totalInches/12).toFixed(4)} ft · ${totalInches.toFixed(4)} in`;
+}
+
+// ── Calc ───────────────────────────────────────────────────────────────────────
+
+function calc() {
+  const bW  = toInches(v('boxWFt'), v('boxWIn'));
+  const bH  = toInches(v('boxHFt'), v('boxHIn'));
+  const n   = Math.max(1, parseInt(v('numCrosses'))||1);
+  const dim = toInches(v('dimFt'), v('dimIn'));
+
+  const panelH = bH / n;
+  const panelW = bW;
+  const memberLen = Math.sqrt(panelW*panelW + panelH*panelH);
+  const angleRad = Math.atan2(panelH, panelW);
+  const angleDeg = angleRad * 180 / Math.PI;
+  const cutDeg   = 90 - angleDeg;
+
+  set('rMemberLen',    fmtFtIn(memberLen));
+  set('rMemberLenDec', fmtDec(memberLen));
+  set('rAngle',  `${angleDeg.toFixed(2)}°`);
+  set('rMiter',  `${cutDeg.toFixed(2)}°`);
+  set('rPanelH', fmtFtIn(panelH));
+  set('rPanelW', fmtFtIn(panelW));
+  set('dBadge',  `${n} cross${n>1?'es':''} · ${fmtFtIn(bW)} × ${fmtFtIn(bH)}`);
+
+  draw(bW, bH, n, dim, memberLen, angleDeg);
+}
+
+function v(id)        { return document.getElementById(id).value; }
+function set(id, val) { document.getElementById(id).textContent = val; }
+
+// ── Draw ───────────────────────────────────────────────────────────────────────
+
+function draw(bW, bH, n, dim, memberLen, angleDeg) {
+  const cvs  = document.getElementById('cvs');
+  const wrap = cvs.parentElement;
+  const maxW = wrap.clientWidth  - 32;
+  const maxH = wrap.clientHeight - 32;
+  if (!bW || !bH) return;
+
+  const aspect = bW / bH;
+  let cW = Math.min(maxW, maxH * aspect);
+  let cH = cW / aspect;
+  if (cH > maxH) { cH = maxH; cW = cH * aspect; }
+  cW = Math.max(cW, 80); cH = Math.max(cH, 120);
+
+  cvs.width  = Math.round(cW);
+  cvs.height = Math.round(cH);
+  cvs.style.width  = Math.round(cW) + 'px';
+  cvs.style.height = Math.round(cH) + 'px';
+
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, cW, cH);
+
+  const pad = 24;
+  const dW = cW - pad*2, dH = cH - pad*2;
+  const ox = pad, oy = pad;
+
+  const scaleX = dW / bW, scaleY = dH / bH;
+  const scale  = Math.sqrt(scaleX * scaleY);
+  const memberPx = dim * scale;
+
+  // Background
+  ctx.fillStyle = '#0f1114';
+  ctx.fillRect(ox, oy, dW, dH);
+
+  const x0 = ox, x1 = ox + dW;
+
+  for (let i = 0; i < n; i++) {
+    const y0 = oy + (dH/n)*i;
+    const y1 = oy + (dH/n)*(i+1);
+    const pH = y1 - y0, pW = dW;
+    const L  = Math.sqrt(pW*pW + pH*pH);
+    const cosT = pW / L;
+    const hw = memberPx / 2;
+    const vo = hw / cosT;
+
+    if (dim <= 0 || vo >= pH) continue;
+
+    // Clip each member strictly to its panel
+    const cl = y => Math.max(y0, Math.min(y1, y));
+
+    // ↘ parallelogram
+    const dr = [
+      {x: x0, y: cl(y0-vo)}, {x: x1, y: cl(y1-vo)},
+      {x: x1, y: cl(y1+vo)}, {x: x0, y: cl(y0+vo)},
+    ];
+    // ↙ parallelogram
+    const dl = [
+      {x: x1, y: cl(y0-vo)}, {x: x0, y: cl(y1-vo)},
+      {x: x0, y: cl(y1+vo)}, {x: x1, y: cl(y0+vo)},
+    ];
+
+    [[dr,'#5bb8d4','rgba(91,184,212,0.10)'],
+     [dl,'#e8a020','rgba(232,160,32,0.09)']].forEach(([pts,col,fill]) => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+  }
+
+  // Panel divider lines on top
+  ctx.strokeStyle = '#4a5068'; ctx.lineWidth = 1;
+  for (let i = 0; i <= n; i++) {
+    const y = oy + (dH/n)*i;
+    ctx.beginPath(); ctx.moveTo(ox,y); ctx.lineTo(ox+dW,y); ctx.stroke();
+  }
+
+  // Box border
+  ctx.strokeStyle = '#8090b8'; ctx.lineWidth = 2;
+  ctx.strokeRect(ox, oy, dW, dH);
+
+  // Annotations
+  const mono = `'Share Tech Mono', monospace`;
+  ctx.textAlign = 'center';
+
+  // Width
+  ctx.font = `bold 10px ${mono}`; ctx.fillStyle = '#5bb8d4'; ctx.textBaseline = 'bottom';
+  ctx.fillText(fmtFtIn(bW), ox+dW/2, oy-4);
+
+  // Height
+  ctx.save(); ctx.translate(ox+dW+16, oy+dH/2); ctx.rotate(Math.PI/2);
+  ctx.fillStyle = '#e8a020'; ctx.textBaseline = 'bottom';
+  ctx.fillText(fmtFtIn(bH), 0, 0); ctx.restore();
+
+  // Panel height (first panel)
+  const pH0 = dH/n;
+  ctx.save(); ctx.translate(ox-5, oy+pH0/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = '#4ecb71'; ctx.font = `9px ${mono}`; ctx.textBaseline = 'bottom';
+  ctx.fillText(fmtFtIn(bH/n), 0, 0); ctx.restore();
+
+  // Angle arc
+  const aRad = Math.atan2(pH0, dW);
+  ctx.beginPath(); ctx.arc(ox, oy+pH0, 24, -Math.PI/2, -aRad, true);
+  ctx.strokeStyle = '#4ecb7170'; ctx.lineWidth = 1; ctx.stroke();
+  const arcMid = -(Math.PI/2+aRad)/2;
+  ctx.font = `bold 9px ${mono}`; ctx.fillStyle = '#4ecb71'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${angleDeg.toFixed(1)}°`, ox+34*Math.cos(arcMid), oy+pH0+34*Math.sin(arcMid));
+}
+
+// ── Events ─────────────────────────────────────────────────────────────────────
+document.querySelectorAll('input').forEach(el => {
+  el.addEventListener('input',  calc);
+  el.addEventListener('change', calc);
+});
+window.addEventListener('resize', calc);
+calc();
+</script>
+</body>
+</html>
